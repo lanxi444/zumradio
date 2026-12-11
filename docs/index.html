@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f0a">
+<meta name="format-detection" content="telephone=no">
+<title>ЗУМ-Рация</title>
+<style>
+  :root {
+    --bg1: #0b0f0a;
+    --bg2: #1b2217;
+    --lcd: #8cf5a5;
+    --amber: #ffb84d;
+    --tx: #ff5b47;
+    --panel: rgba(255, 255, 255, 0.04);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg1);
+    color: #e8f5e9;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none;
+    overflow: hidden;
+  }
+
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: calc(10px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, var(--bg1), var(--bg2));
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .title {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--lcd);
+  }
+
+  .sub {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: rgba(140, 245, 165, 0.45);
+    margin-top: 2px;
+  }
+
+  .grow { flex: 1; }
+
+  input.call, input.code {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(140, 245, 165, 0.3);
+    border-radius: 9px;
+    color: var(--lcd);
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    padding: 8px 9px;
+    outline: none;
+  }
+
+  input.call { width: 104px; text-align: center; }
+
+  button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .gear {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid rgba(140, 245, 165, 0.28);
+    background: var(--panel);
+    color: var(--lcd);
+    font-size: 17px;
+  }
+
+  .display {
+    margin-top: 10px;
+    border-radius: 20px;
+    border: 1px solid rgba(140, 245, 165, 0.28);
+    background: #0c170e;
+    padding: 12px 14px 8px;
+  }
+
+  .displayRow {
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+
+  #state { color: rgba(140, 245, 165, 0.4); font-weight: 700; }
+  #state.rx { color: var(--lcd); }
+  #state.tx { color: var(--tx); }
+
+  #freq { color: rgba(140, 245, 165, 0.55); }
+
+  .channelRow {
+    display: flex;
+    align-items: center;
+    margin-top: 2px;
+  }
+
+  .step {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(140, 245, 165, 0.25);
+    background: rgba(140, 245, 165, 0.08);
+    color: var(--lcd);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .step:active { background: rgba(140, 245, 165, 0.2); }
+
+  .chan {
+    flex: 1;
+    text-align: center;
+    font-family: ui-monospace, monospace;
+  }
+
+  .chan .label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: rgba(140, 245, 165, 0.35);
+  }
+
+  .chan .num {
+    font-size: 54px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--lcd);
+  }
+
+  .meter {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    height: 50px;
+    margin-top: 10px;
+  }
+
+  .meter .bar {
+    flex: 1;
+    border-radius: 3px;
+    background: rgba(140, 245, 165, 0.1);
+    transition: background 0.08s linear;
+  }
+
+  .meter .bar.on { background: var(--lcd); }
+
+  .meterInfo {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(140, 245, 165, 0.35);
+    margin-top: 6px;
+  }
+
+  .settings {
+    margin-top: 10px;
+    border-radius: 16px;
+    border: 1px solid rgba(140, 245, 165, 0.14);
+    background: var(--panel);
+    padding: 8px 14px;
+  }
+
+  .settings.hidden { display: none; }
+
+  .srow { margin: 4px 0 10px; }
+
+  .srow .slabel {
+    font-size: 11px;
+    color: rgba(140, 245, 165, 0.75);
+    margin-bottom: 2px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--amber);
+    height: 22px;
+  }
+
+  .hint {
+    font-size: 10px;
+    color: rgba(140, 245, 165, 0.35);
+  }
+
+  .spacer { flex: 1; }
+
+  .pttWrap {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 4px;
+  }
+
+  .ptt {
+    width: 208px;
+    height: 208px;
+    border-radius: 50%;
+    border: 2px solid rgba(140, 245, 165, 0.45);
+    background: radial-gradient(circle at 50% 35%, #25311f, #11150e 70%);
+    color: var(--lcd);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    transition: transform 0.08s ease, box-shadow 0.2s ease, background 0.2s ease;
+    box-shadow: 0 0 0 10px rgba(140, 245, 165, 0.05);
+  }
+
+  .ptt span.big {
+    font-family: ui-monospace, monospace;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+
+  .ptt span.small {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(140, 245, 165, 0.65);
+    margin-top: 4px;
+  }
+
+  .ptt.tx {
+    color: #fff;
+    border-color: var(--tx);
+    background: radial-gradient(circle at 50% 35%, #b72a1b, #4a0f08 72%);
+    transform: scale(1.05);
+    box-shadow: 0 0 0 14px rgba(255, 91, 71, 0.15), 0 0 40px rgba(255, 91, 71, 0.35);
+  }
+
+  .ptt.tx span.small { color: rgba(255, 255, 255, 0.75); }
+
+  .status {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgba(140, 245, 165, 0.55);
+    min-height: 16px;
+    margin-top: 4px;
+  }
+
+  .debug {
+    text-align: center;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.28);
+    min-height: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  .link {
+    margin-top: 8px;
+    border-top: 1px solid rgba(140, 245, 165, 0.1);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row2 {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 12px 10px;
+    border-radius: 12px;
+    background: rgba(140, 245, 165, 0.12);
+    border: 1px solid rgba(140, 245, 165, 0.3);
+    color: var(--lcd);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .btn:active { background: rgba(140, 245, 165, 0.24); }
+
+  .btn.amber {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #1a1a12;
+  }
+
+  .btn.ghost {
+    background: transparent;
+    border-color: rgba(255, 91, 71, 0.45);
+    color: var(--tx);
+  }
+
+  .joinRow { display: flex; gap: 8px; }
+
+  .joinRow input {
+    flex: 1;
+    text-align: center;
+    font-size: 20px;
+    letter-spacing: 8px;
+    padding: 10px;
+  }
+
+  .joinRow .btn { flex: 0 0 38%; }
+
+  .codeBox {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgba(140, 245, 165, 0.6);
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px dashed rgba(140, 245, 165, 0.3);
+  }
+
+  .codeBox b {
+    color: var(--amber);
+    font-size: 20px;
+    letter-spacing: 5px;
+    font-family: ui-monospace, monospace;
+  }
+
+  .hidden { display: none; }
+
+  .footnote {
+    text-align: center;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.22);
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="title">ЗУМ-РАЦИЯ</div>
+      <div class="sub">PTT · WEB</div>
+    </div>
+    <div class="grow"></div>
+    <input id="callsign" class="call" maxlength="10" value="РАЦИЯ-1" aria-label="Позывной">
+    <button id="gear" class="gear" aria-label="Настройки">⚙</button>
+  </header>
+
+  <div class="display">
+    <div class="displayRow">
+      <span id="state">STBY</span>
+      <span id="freq">446.0312 МГц</span>
+    </div>
+    <div class="channelRow">
+      <button class="step" id="chDown" aria-label="Канал ниже">–</button>
+      <div class="chan">
+        <div class="label">КАНАЛ</div>
+        <div class="num" id="chNum">03</div>
+      </div>
+      <button class="step" id="chUp" aria-label="Канал выше">+</button>
+    </div>
+  </div>
+
+  <div class="meter" id="meter"></div>
+  <div class="meterInfo">
+    <span id="squelchInfo">ШУМОПОДАВИТЕЛЬ ЗАКРЫТ</span>
+    <span id="pct">0%</span>
+  </div>
+
+  <div class="settings hidden" id="settings">
+    <div class="srow">
+      <div class="slabel">Усиление микрофона</div>
+      <input type="range" id="gain" min="0.2" max="2.5" step="0.05" value="1">
+    </div>
+    <div class="srow">
+      <div class="slabel">Помехи в эфир</div>
+      <input type="range" id="noise" min="0" max="0.8" step="0.02" value="0.18">
+    </div>
+    <div class="srow">
+      <div class="slabel">Порог шумоподавителя</div>
+      <input type="range" id="squelch" min="0.005" max="0.15" step="0.005" value="0.03">
+    </div>
+    <div class="hint">Настройки действуют на этом телефоне</div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="pttWrap">
+    <button class="ptt" id="ptt">
+      <span class="big">PTT</span>
+      <span class="small" id="pttSub">НАЖМИ — ПЕРЕДАЧА</span>
+    </button>
+  </div>
+
+  <div class="status" id="status">Нажми «Создать канал», чтобы включить микрофон</div>
+  <div class="debug" id="debug"></div>
+
+  <div class="link">
+    <div class="row2">
+      <button class="btn amber" id="create">СОЗДАТЬ КАНАЛ</button>
+      <button class="btn ghost hidden" id="hangup">ОТКЛЮЧИТЬСЯ</button>
+    </div>
+    <div class="joinRow">
+      <input id="code" class="code" inputmode="numeric" maxlength="4" placeholder="КОД" aria-label="Код канала">
+      <button class="btn" id="join">ВОЙТИ</button>
+    </div>
+    <div class="codeBox hidden" id="codeBox">КОД КАНАЛА <b id="codeVal">----</b></div>
+    <div class="footnote">Связь по интернету (WebRTC) · в фоне система может усыпить микрофон</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var stateEl = $('state');
+  var freqEl = $('freq');
+  var chNumEl = $('chNum');
+  var meterEl = $('meter');
+  var squelchInfo = $('squelchInfo');
+  var pctEl = $('pct');
+  var statusEl = $('status');
+  var pttEl = $('ptt');
+  var pttSub = $('pttSub');
+  var createBtn = $('create');
+  var joinBtn = $('join');
+  var codeInput = $('code');
+  var codeBox = $('codeBox');
+  var codeVal = $('codeVal');
+  var hangupBtn = $('hangup');
+  var settingsEl = $('settings');
+  var gainInput = $('gain');
+  var noiseInput = $('noise');
+  var squelchInput = $('squelch');
+  var callsignInput = $('callsign');
+
+  var channel = 3;
+  var gainVal = 1;
+  var noiseVal = 0.18;
+  var squelchVal = 0.03;
+
+  var ctx = null;
+  var micStream = null;
+  var txStream = null;
+  var txTrack = null;
+  var txGain = null;
+  var rxFilter = null;
+  var rxGain = null;
+  var hissGain = null;
+  var analyser = null;
+  var rxSource = null;
+
+  var peer = null;
+  var call = null;
+  var connected = false;
+  var transmitting = false;
+  var openSquelch = false;
+  var smoothLevel = 0;
+
+  var bars = [];
+  for (var i = 0; i < 16; i++) {
+    var b = document.createElement('div');
+    b.className = 'bar';
+    b.style.height = (20 + (80 * (i + 1)) / 16) + '%';
+    meterEl.appendChild(b);
+    bars.push(b);
+  }
+
+  function vibrate(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+  }
+
+  function setStatus(text) { statusEl.textContent = text; }
+
+  function updateChannelUi() {
+    if (channel < 10) chNumEl.textContent = '0' + channel;
+    else chNumEl.textContent = String(channel);
+    var freq = 446.00625 + (channel - 1) * 0.0125;
+    freqEl.textContent = freq.toFixed(4) + ' МГц';
+  }
+
+  function setState(text, cls) {
+    stateEl.textContent = text;
+    stateEl.className = cls || '';
+  }
+
+  // ------------------------------------------------------------- звук
+
+  function softClipCurve() {
+    var n = 1024;
+    var curve = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var x = (i * 2) / n - 1;
+      curve[i] = Math.tanh(x * 2.5);
+    }
+    return curve;
+  }
+
+  function makeHissSource() {
+    var len = Math.floor(ctx.sampleRate * 2);
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    var last = 0;
+    for (var i = 0; i < len; i++) {
+      var w = Math.random() * 2 - 1;
+      last += 0.18 * (w - last);
+      data[i] = last * 1.6;
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    return src;
+  }
+
+  async function initAudio() {
+    if (ctx) {
+      if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) {} }
+      return;
+    }
+
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('WebAudio не поддерживается');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('нет доступа к микрофону в этом приложении');
+    }
+
+    ctx = new AC();
+    try { await ctx.resume(); } catch (e) {}
+
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: true
+        }
+      });
+    } catch (err) {
+      try { await ctx.close(); } catch (e) {}
+      ctx = null;
+      throw err;
+    }
+
+    var src = ctx.createMediaStreamSource(micStream);
+
+    var bandpass = ctx.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.frequency.value = 1500;
+    bandpass.Q.value = 0.8;
+
+    var shaper = ctx.createWaveShaper();
+    shaper.curve = softClipCurve();
+    shaper.oversample = '2x';
+
+    txGain = ctx.createGain();
+    txGain.gain.value = gainVal;
+
+    var dest = ctx.createMediaStreamDestination();
+    src.connect(bandpass);
+    bandpass.connect(shaper);
+    shaper.connect(txGain);
+    txGain.connect(dest);
+
+    txStream = dest.stream;
+    txTrack = txStream.getAudioTracks()[0];
+    if (txTrack) txTrack.enabled = false;
+
+    rxFilter = ctx.createBiquadFilter();
+    rxFilter.type = 'bandpass';
+    rxFilter.frequency.value = 1200;
+    rxFilter.Q.value = 0.7;
+
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.5;
+
+    rxGain = ctx.createGain();
+    rxGain.gain.value = 0;
+
+    rxFilter.connect(analyser);
+    analyser.connect(rxGain);
+    rxGain.connect(ctx.destination);
+
+    hissGain = ctx.createGain();
+    hissGain.gain.value = noiseVal * 0.28;
+    var hiss = makeHissSource();
+    hiss.connect(hissGain);
+    hissGain.connect(ctx.destination);
+    hiss.start();
+
+    if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'ЗУМ-Рация',
+          artist: 'PTT',
+          album: 'в эфире'
+        });
+      } catch (e) {}
+    }
+
+    analyzerData = new Float32Array(analyser.fftSize);
+  }
+
+  var analyzerData = null;
+
+  async function ensureAudio() {
+    try {
+      await initAudio();
+      return true;
+    } catch (err) {
+      setStatus('Микрофон недоступен: ' + (err && err.message ? err.message : 'ошибка'));
+      return false;
+    }
+  }
+
+  function attachRemote(stream) {
+    if (!ctx) return;
+    if (rxSource) {
+      try { rxSource.disconnect(); } catch (e) {}
+      rxSource = null;
+    }
+    try {
+      rxSource = ctx.createMediaStreamSource(stream);
+      rxSource.connect(rxFilter);
+    } catch (e) {
+      rxSource = null;
+    }
+  }
+
+  function beep(freq, ms) {
+    if (!ctx) return;
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    var now = ctx.currentTime;
+    var end = now + ms / 1000;
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.16, now + 0.012);
+    g.gain.setValueAtTime(0.16, end - 0.03);
+    g.gain.linearRampToValueAtTime(0.0001, end);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(now);
+    o.stop(end + 0.03);
+  }
+
+  // короткий треск: щелчок канала, хвост шумоподавителя
+  function noiseBurst(ms, vol, freq) {
+    if (!ctx) return;
+    var len = Math.max(1, Math.floor(ctx.sampleRate * ms));
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) {
+      var fade = 1 - i / len;
+      data[i] = (Math.random() * 2 - 1) * fade * fade;
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    var f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = freq || 1800;
+    f.Q.value = 1.1;
+    var g = ctx.createGain();
+    g.gain.value = vol;
+    src.connect(f);
+    f.connect(g);
+    g.connect(ctx.destination);
+    src.start();
+  }
+
+  function rogerBeep() {
+    beep(920, 55);
+    setTimeout(function () { beep(680, 55); }, 85);
+  }
+
+  // ------------------------------------------------------------- передача
+
+  function txOn() {
+    if (transmitting) return;
+    transmitting = true;
+    pttEl.classList.add('tx');
+    pttSub.textContent = 'В ЭФИРЕ · СТОП';
+    setState('TX', 'tx');
+    if (txTrack) txTrack.enabled = true;
+    beep(1180, 50);
+    vibrate(18);
+    keepAwake();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(function () {});
+    }
+  }
+
+  function txOff() {
+    if (!transmitting) return;
+    transmitting = false;
+    pttEl.classList.remove('tx');
+    pttSub.textContent = 'НАЖМИ — ПЕРЕДАЧА';
+    if (txTrack) txTrack.enabled = false;
+    setState(openSquelch ? 'RX' : 'STBY', openSquelch ? 'rx' : '');
+    rogerBeep();
+  }
+
+  function toggleTx() {
+    if (transmitting) txOff();
+    else txOn();
+  }
+
+  pttEl.addEventListener('pointerdown', function (e) {
+    if (e.cancelable) e.preventDefault();
+    toggleTx();
+  });
+  pttEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ------------------------------------------------------------- связь
+  // Сигнализация WebRTC идёт двумя путями сразу:
+  //  1. ntfy.sh — обычный HTTPS/WSS на порту 443 (проходит почти везде);
+  //  2. MQTT-брокеры — резерв.
+  // Через сервер летят только SDP и ICE (пара килобайт), сам звук идёт
+  // напрямую между устройствами, по локальной сети, если они в одной Wi-Fi.
+
+  var NT = 'https://ntfy.sh';
+
+  var BROKERS = [
+    'wss://mqtt.eclipseprojects.io:443/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt',
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://test.mosquitto.org:8081/'
+  ];
+
+  var topic = null;
+  var pc = null;
+  var role = null;
+  var roomCode = null;
+  var answered = false;
+  var pendingIce = [];
+  var helloInterval = null;
+  var offerInterval = null;
+  var seen = {};
+  var midN = 0;
+  var clientId = 'zr' + Math.random().toString(36).slice(2, 10);
+  var myId = 'u' + Math.random().toString(36).slice(2, 8);
+
+  var ntWs = null;
+  var ntReady = false;
+  var ntRetry = null;
+
+  var mq = null;
+  var mqBuf = null;
+  var mqReady = false;
+  var mqAttempt = 0;
+  var mqTried = false;
+  var mqPing = null;
+
+  var debugEl = document.getElementById('debug');
+  var debugLines = [];
+
+  function log(line) {
+    debugLines.push(line);
+    if (debugLines.length > 3) debugLines.shift();
+    if (debugEl) debugEl.textContent = debugLines.join(' · ');
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  var enc = new TextEncoder();
+  var dec = new TextDecoder();
+
+  // ---------------------------------------------------------- MQTT пакеты
+
+  function encStr(s) {
+    var b = enc.encode(s);
+    var out = new Uint8Array(b.length + 2);
+    out[0] = (b.length >> 8) & 255;
+    out[1] = b.length & 255;
+    out.set(b, 2);
+    return out;
+  }
+
+  function concat(parts) {
+    var n = 0, i;
+    for (i = 0; i < parts.length; i++) n += parts[i].length;
+    var out = new Uint8Array(n);
+    var o = 0;
+    for (i = 0; i < parts.length; i++) {
+      out.set(parts[i], o);
+      o += parts[i].length;
+    }
+    return out;
+  }
+
+  function encVarint(n) {
+    var bytes = [];
+    do {
+      var b = n % 128;
+      n = Math.floor(n / 128);
+      if (n > 0) b = b | 128;
+      bytes.push(b);
+    } while (n > 0);
+    return new Uint8Array(bytes);
+  }
+
+  function pktConnect() {
+    var vh = concat([encStr('MQTT'), new Uint8Array([4, 2, 0, 60])]);
+    var body = concat([vh, encStr(clientId)]);
+    return concat([new Uint8Array([0x10]), encVarint(body.length), body]);
+  }
+
+  function pktSubscribe() {
+    var body = concat([
+      new Uint8Array([0, 1]),
+      encStr(topic),
+      new Uint8Array([0])
+    ]);
+    return concat([new Uint8Array([0x82]), encVarint(body.length), body]);
+  }
+
+  function pktPublish(text) {
+    var body = concat([encStr(topic), enc.encode(text)]);
+    return concat([new Uint8Array([0x30]), encVarint(body.length), body]);
+  }
+
+  function sendMq(bytes) {
+    if (mq && mq.readyState === 1) {
+      try { mq.send(bytes); } catch (e) {}
+    }
+  }
+
+  // ----------------------------------------------------------- MQTT клиент
+
+  function mqttParse() {
+    while (mqBuf && mqBuf.length >= 2) {
+      var type = mqBuf[0] >> 4;
+      var mult = 1, len = 0, i = 1, b = 0;
+      do {
+        if (i >= mqBuf.length) return;
+        b = mqBuf[i++];
+        len += (b & 127) * mult;
+        mult *= 128;
+      } while (b & 128);
+
+      var total = i + len;
+      if (mqBuf.length < total) return;
+
+      var body = mqBuf.slice(i, total);
+      mqBuf = mqBuf.slice(total);
+
+      if (type === 2) {
+        mqReady = true;
+        sendMq(pktSubscribe());
+        if (mqPing) clearInterval(mqPing);
+        mqPing = setInterval(function () {
+          if (mqReady) sendMq(new Uint8Array([0xC0, 0]));
+        }, 40000);
+        log('mqtt ok');
+        onTransportReady();
+      } else if (type === 3) {
+        var tl = (body[0] << 8) | body[1];
+        handleText(dec.decode(body.slice(2 + tl)));
+      }
+    }
+  }
+
+  function hostOf(url) {
+    var s = String(url).replace('wss://', '').replace('ws://', '');
+    var slash = s.indexOf('/');
+    if (slash >= 0) s = s.slice(0, slash);
+    return s;
+  }
+
+  function openMqtt() {
+    if (!role) return;
+    if (mqAttempt >= BROKERS.length) {
+      log('mqtt нет');
+      return;
+    }
+
+    var url = BROKERS[mqAttempt];
+    mqReady = false;
+    mqTried = false;
+    mqBuf = new Uint8Array(0);
+
+    var sock;
+    try {
+      sock = new WebSocket(url, 'mqtt');
+    } catch (e) {
+      mqAttempt++;
+      openMqtt();
+      return;
+    }
+    mq = sock;
+    sock.binaryType = 'arraybuffer';
+
+    var timer = setTimeout(function () {
+      if (mq !== sock) return;
+      if (!mqReady) {
+        mqTried = true;
+        try { sock.close(); } catch (e) {}
+        mqAttempt++;
+        openMqtt();
+      }
+    }, 6000);
+
+    sock.onopen = function () {
+      if (mq !== sock) return;
+      clearTimeout(timer);
+      sendMq(pktConnect());
+    };
+
+    sock.onmessage = function (ev) {
+      if (mq !== sock) return;
+      mqBuf = concat([mqBuf, new Uint8Array(ev.data)]);
+      mqttParse();
+    };
+
+    sock.onclose = function () {
+      if (mq !== sock) return;
+      clearTimeout(timer);
+      mqReady = false;
+      if (!mqTried) {
+        mqTried = true;
+        mqAttempt++;
+        openMqtt();
+      }
+    };
+
+    sock.onerror = function () {
+      try { sock.close(); } catch (e) {}
+    };
+  }
+
+  // ------------------------------------------------------------ ntfy.sh
+
+  function openNtfy() {
+    if (!role || !topic) return;
+    closeNtfy();
+
+    var topicName = topic.replace(/\//g, '-');
+    var sock;
+    try {
+      sock = new WebSocket('wss://ntfy.sh/' + topicName + '/ws');
+    } catch (e) {
+      scheduleNtfy();
+      return;
+    }
+    ntWs = sock;
+
+    sock.onopen = function () {
+      if (ntWs !== sock) return;
+      ntReady = true;
+      log('ntfy ok');
+      onTransportReady();
+    };
+
+    sock.onmessage = function (ev) {
+      if (ntWs !== sock) return;
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m && m.event === 'message' && m.message) {
+        handleText(m.message);
+      }
+    };
+
+    sock.onclose = function () {
+      if (ntWs !== sock) return;
+      ntReady = false;
+      if (role) scheduleNtfy();
+    };
+
+    sock.onerror = function () {};
+  }
+
+  function scheduleNtfy() {
+    if (ntRetry) return;
+    ntRetry = setTimeout(function () {
+      ntRetry = null;
+      if (role && !ntReady) openNtfy();
+    }, 5000);
+  }
+
+  function closeNtfy() {
+    if (ntRetry) {
+      clearTimeout(ntRetry);
+      ntRetry = null;
+    }
+    if (ntWs) {
+      var s = ntWs;
+      ntWs = null;
+      try { s.close(); } catch (e) {}
+    }
+    ntReady = false;
+  }
+
+  function ntPublish(text) {
+    if (!topic) return;
+    var topicName = topic.replace(/\//g, '-');
+    try {
+      fetch(NT + '/' + topicName, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: text
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  // ------------------------------------------------------- обмен сигналами
+
+  function publishAll(obj) {
+    if (!topic) return;
+    obj.from = myId;
+    obj.mid = myId + '-' + (++midN);
+    var text = JSON.stringify(obj);
+    ntPublish(text);
+    if (mqReady) sendMq(pktPublish(text));
+  }
+
+  function handleText(text) {
+    var msg;
+    try { msg = JSON.parse(text); } catch (e) { return; }
+    if (!msg || !msg.mid) return;
+    if (seen[msg.mid]) return;
+    seen[msg.mid] = 1;
+    if (msg.from === myId) return;
+    onSignal(msg);
+  }
+
+  function onTransportReady() {
+    if (role === 'host' && roomCode) {
+      setStatus('Канал ' + roomCode + ' создан. Ждём второе устройство.');
+      if (pc && pc.localDescription) {
+        publishAll({ t: 'offer', sdp: pc.localDescription.sdp });
+      }
+    } else if (role === 'guest' && roomCode) {
+      setStatus('Ищу канал ' + roomCode + '...');
+      sendHello();
+    }
+  }
+
+  function sendHello() {
+    if (connected) return;
+    publishAll({ t: 'hello' });
+  }
+
+  function flushIce() {
+    if (!pc || !pc.remoteDescription) return;
+    while (pendingIce.length) {
+      var c = pendingIce.shift();
+      try { pc.addIceCandidate(c); } catch (e) {}
+    }
+  }
+
+  function onSignal(msg) {
+    if (msg.t === 'hello') {
+      log('hello');
+      if (role === 'host' && pc && pc.localDescription && !connected) {
+        publishAll({ t: 'offer', sdp: pc.localDescription.sdp });
+      }
+      return;
+    }
+
+    if (msg.t === 'offer' && role === 'guest' && pc) {
+      if (answered) return;
+      answered = true;
+      log('offer');
+      pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp })
+        .then(function () {
+          flushIce();
+          return pc.createAnswer();
+        })
+        .then(function (ans) { return pc.setLocalDescription(ans); })
+        .then(function () {
+          publishAll({ t: 'answer', sdp: pc.localDescription.sdp });
+          setStatus('Соединяем...');
+        })
+        .catch(function () { setStatus('Ошибка WebRTC при ответе'); });
+      return;
+    }
+
+    if (msg.t === 'answer' && role === 'host' && pc) {
+      if (answered) return;
+      answered = true;
+      log('answer');
+      pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp })
+        .then(function () { flushIce(); })
+        .catch(function () {});
+      return;
+    }
+
+    if (msg.t === 'ice' && msg.c && pc) {
+      if (pc.remoteDescription) {
+        try { pc.addIceCandidate(msg.c); } catch (e) {}
+      } else {
+        pendingIce.push(msg.c);
+      }
+    }
+  }
+
+  function createPc() {
+    var cfg = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+    pc = new RTCPeerConnection(cfg);
+
+    txStream.getTracks().forEach(function (t) {
+      pc.addTrack(t, txStream);
+    });
+
+    pc.onicecandidate = function (e) {
+      if (e.candidate) {
+        publishAll({
+          t: 'ice',
+          c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate
+        });
+      }
+    };
+
+    pc.ontrack = function (e) {
+      if (e.streams && e.streams[0]) attachRemote(e.streams[0]);
+      onConnected();
+    };
+
+    pc.onconnectionstatechange = function () {
+      if (!pc) return;
+      var st = pc.connectionState;
+      log('pc:' + st);
+      if (st === 'connected') {
+        onConnected();
+      } else if (st === 'failed' || st === 'disconnected') {
+        if (connected) setStatus('Связь потеряна');
+      }
+    };
+  }
+
+  function onConnected() {
+    connected = true;
+    clearInterval(helloInterval);
+    clearInterval(offerInterval);
+    helloInterval = null;
+    offerInterval = null;
+    codeBox.classList.add('hidden');
+    hangupBtn.classList.remove('hidden');
+    setStatus('НА СВЯЗИ');
+    keepAwake();
+  }
+
+  function stopPeer() {
+    role = null;
+    topic = null;
+    roomCode = null;
+    answered = false;
+    pendingIce = [];
+    seen = {};
+
+    clearInterval(helloInterval);
+    clearInterval(offerInterval);
+    if (mqPing) clearInterval(mqPing);
+    helloInterval = null;
+    offerInterval = null;
+    mqPing = null;
+
+    if (pc) {
+      try { pc.close(); } catch (e) {}
+      pc = null;
+    }
+
+    if (mq) {
+      try { mq.close(); } catch (e) {}
+      mq = null;
+    }
+    mqReady = false;
+    mqAttempt = 0;
+    mqBuf = null;
+
+    closeNtfy();
+
+    connected = false;
+    transmitting = false;
+    openSquelch = false;
+    pttEl.classList.remove('tx');
+    pttSub.textContent = 'НАЖМИ — ПЕРЕДАЧА';
+
+    if (txTrack) txTrack.enabled = false;
+    if (rxSource) {
+      try { rxSource.disconnect(); } catch (e) {}
+      rxSource = null;
+    }
+
+    codeBox.classList.add('hidden');
+    hangupBtn.classList.add('hidden');
+    setState('STBY', '');
+  }
+
+  async function createChannel() {
+    if (!(await ensureAudio())) return;
+    stopPeer();
+    role = 'host';
+    roomCode = String(Math.floor(1000 + Math.random() * 9000));
+    topic = 'zumradio/v1/ch' + pad2(channel) + '/' + roomCode;
+    setStatus('Создаю канал ' + roomCode + '...');
+
+    codeVal.textContent = roomCode;
+    codeBox.classList.remove('hidden');
+    hangupBtn.classList.remove('hidden');
+
+    createPc();
+
+    try {
+      var off = await pc.createOffer();
+      await pc.setLocalDescription(off);
+      publishAll({ t: 'offer', sdp: pc.localDescription.sdp });
+    } catch (e) {
+      setStatus('Не удалось создать предложение');
+      return;
+    }
+
+    offerInterval = setInterval(function () {
+      if (connected || !pc || !pc.localDescription) return;
+      publishAll({ t: 'offer', sdp: pc.localDescription.sdp });
+    }, 3000);
+
+    openNtfy();
+    openMqtt();
+  }
+
+  async function joinChannel() {
+    var code = (codeInput.value || '').replace(/\D/g, '');
+    if (code.length !== 4) {
+      setStatus('Введите 4 цифры кода канала');
+      return;
+    }
+    if (!(await ensureAudio())) return;
+
+    stopPeer();
+    role = 'guest';
+    roomCode = code;
+    topic = 'zumradio/v1/ch' + pad2(channel) + '/' + code;
+    setStatus('Подключаюсь к ' + code + '...');
+
+    createPc();
+    hangupBtn.classList.remove('hidden');
+    openNtfy();
+    openMqtt();
+
+    helloInterval = setInterval(function () {
+      if (!connected) sendHello();
+    }, 2500);
+  }
+
+  // ------------------------------------------------------------- индикатор
+
+  function loop() {
+    var level = 0;
+    var open = false;
+
+    if (ctx && analyser && analyzerData && rxSource) {
+      analyser.getFloatTimeDomainData(analyzerData);
+      var sum = 0;
+      for (var i = 0; i < analyzerData.length; i++) {
+        sum += analyzerData[i] * analyzerData[i];
+      }
+      var rms = Math.sqrt(sum / analyzerData.length);
+      open = connected && rms > squelchVal;
+      level = Math.min(1, rms * 9);
+      if (rxGain) {
+        var target = open ? 1 : 0;
+        try {
+          rxGain.gain.setTargetAtTime(target, ctx.currentTime, 0.012);
+        } catch (e) {
+          rxGain.gain.value = target;
+        }
+      }
+    }
+
+    if (open !== openSquelch) {
+      var wasOpen = openSquelch;
+      openSquelch = open;
+      squelchInfo.textContent = open ? 'СИГНАЛ ЕСТЬ' : 'ШУМОПОДАВИТЕЛЬ ЗАКРЫТ';
+      if (!transmitting) setState(open ? 'RX' : 'STBY', open ? 'rx' : '');
+      if (wasOpen && !open) noiseBurst(0.16, 0.32, 1400);
+    }
+
+    smoothLevel += (level - smoothLevel) * 0.25;
+    var active = Math.round(smoothLevel * 16);
+    for (var j = 0; j < bars.length; j++) {
+      if (j < active) bars[j].classList.add('on');
+      else bars[j].classList.remove('on');
+    }
+    pctEl.textContent = Math.round(smoothLevel * 100) + '%';
+
+    if (hissGain) hissGain.gain.value = noiseVal * 0.28;
+
+    requestAnimationFrame(loop);
+  }
+
+  // ------------------------------------------------------------- настройки
+
+  gainInput.addEventListener('input', function () {
+    gainVal = parseFloat(gainInput.value);
+    if (txGain) txGain.gain.value = gainVal;
+  });
+
+  noiseInput.addEventListener('input', function () {
+    noiseVal = parseFloat(noiseInput.value);
+  });
+
+  squelchInput.addEventListener('input', function () {
+    squelchVal = parseFloat(squelchInput.value);
+  });
+
+  $('gear').addEventListener('click', function () {
+    settingsEl.classList.toggle('hidden');
+  });
+
+  callsignInput.addEventListener('input', function () {
+    try { localStorage.setItem('zum-callsign', callsignInput.value); } catch (e) {}
+  });
+
+  function changeChannel(delta) {
+    stopPeer();
+    channel = ((channel - 1 + delta + 16) % 16) + 1;
+    updateChannelUi();
+    noiseBurst(0.03, 0.5, 1800);
+    setStatus('Канал ' + channel + ' выбран');
+  }
+
+  $('chUp').addEventListener('click', function () { changeChannel(1); });
+  $('chDown').addEventListener('click', function () { changeChannel(-1); });
+
+  createBtn.addEventListener('click', createChannel);
+  joinBtn.addEventListener('click', joinChannel);
+
+  codeInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') joinChannel();
+  });
+
+  hangupBtn.addEventListener('click', function () {
+    stopPeer();
+    setStatus('Отключено');
+  });
+
+  // ------------------------------------------------------------- экран
+
+  var wakeLock = null;
+
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', function () { wakeLock = null; });
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      keepAwake();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
+      if (role && !connected) {
+        if (!ntReady) openNtfy();
+        if (!mqReady && mqAttempt < BROKERS.length) {
+          mqAttempt = 0;
+          openMqtt();
+        }
+      }
+    } else {
+      // пытаемся не уснуть в фоне: держим аудио и экран
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
+      keepAwake();
+    }
+  });
+
+  try {
+    var saved = localStorage.getItem('zum-callsign');
+    if (saved) callsignInput.value = saved;
+  } catch (e) {}
+
+  updateChannelUi();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
